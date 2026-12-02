@@ -320,7 +320,7 @@ void Cpu::emulate()
 
     default:
         std::cout << std::format("Unknown opcode: 0x{:02X}\n", opcode);
-        halted = true;
+        //halted = true;
         break;
     }
 

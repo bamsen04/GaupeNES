@@ -4,8 +4,9 @@
 #include "ppu.h"
 #include "stopwatch.h"
 #include "controller.h"
-#include <SDL2/SDL.h>
 #include <atomic>
+#include <filesystem>
+#include <string>
 #include <thread>
 #include <mutex>
 #include <vector>
@@ -15,7 +16,9 @@ class Emulator
 public:
     ~Emulator() { stop(); }
 
-    void prepare();
+    bool loadRom(const std::filesystem::path &path, std::string &error);
+    bool isRunning() const { return thread.joinable(); }
+
     void reset();
     void run();
     void start();
@@ -28,8 +31,7 @@ public:
     uint8_t rom[0x8000] = {};
     uint8_t header[0x10] = {};
     
-    Controller controller1{SDL_SCANCODE_W, SDL_SCANCODE_D, SDL_SCANCODE_S, SDL_SCANCODE_A,
-                           SDL_SCANCODE_SPACE, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RETURN, SDL_SCANCODE_RSHIFT};
+    Controller controller1;
 private:
     void limitFrameRate();
     void runDots(int dots);

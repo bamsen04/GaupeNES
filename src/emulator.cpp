@@ -1,18 +1,62 @@
 #include "emulator.h"
 #include <string>
 #include <fstream>
-#include <filesystem>
 #include <cstring>
 #include <iostream>
 #include <chrono>
-#include <SDL2/SDL.h>
 
 #define FRAME_MS 16.6666667
 
-void Emulator::prepare()
+bool Emulator::loadRom(const std::filesystem::path &path, std::string &error)
 {
-    std::cout << "GaupeNES Preparing\n";
+    stop();
 
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec))
+    {
+        error = "File not found";
+        return false;
+    }
+
+    const auto fileSize = std::filesystem::file_size(path, ec);
+    if (ec || fileSize < 0x10)
+    {
+        error = "Not a valid NES rom";
+        return false;
+    }
+
+    std::vector<uint8_t> contents(fileSize);
+    std::ifstream romFile(path, std::ios::binary);
+    if (!romFile || !romFile.read(reinterpret_cast<char *>(contents.data()), static_cast<std::streamsize>(fileSize)))
+    {
+        error = "Failed to read file";
+        return false;
+    }
+
+    if (std::memcmp(contents.data(), "NES\x1A", 4) != 0)
+    {
+        error = "Not an iNES rom";
+        return false;
+    }
+
+    const size_t prgSize = contents[4] * 0x4000u;
+    const size_t chrSize = contents[5] * 0x2000u;
+    if (prgSize == 0 || 0x10 + prgSize + chrSize > contents.size())
+    {
+        error = "Invalid or truncated rom";
+        return false;
+    }
+
+    const int mapper = (contents[6] >> 4) | (contents[7] & 0xF0);
+    if (mapper != 0)
+    {
+        error = "Unsupported mapper " + std::to_string(mapper) + " (only mapper 0 is supported)";
+        return false;
+    }
+
+    cpu = Cpu();
+    bus = Bus();
+    ppu = Ppu();
     cpu.bus = &bus;
     cpu.emulator = this;
     bus.cpu = &cpu;
@@ -21,55 +65,35 @@ void Emulator::prepare()
     ppu.bus = &bus;
     ppu.emulator = this;
 
-    const std::filesystem::path romPath = "C:\\Users\\johan\\Documents\\_NES\\Super Mario Bros. (World).nes";
-    if (!std::filesystem::exists(romPath))
-    {
-        std::cout << "Rom not found: " << std::filesystem::absolute(romPath) << "\n";
-        cpu.halted = true;
-        return;
-    }
-
-    const auto fileSize = std::filesystem::file_size(romPath);
-    std::vector<uint8_t> contentsBuffer(fileSize);
-
-    std::ifstream romFile(romPath, std::ios::binary);
-    if (!romFile)
-    {
-        std::cerr << "Failed to open rom\n";
-    }
-
-    romFile.read(reinterpret_cast<char *>(contentsBuffer.data()), static_cast<std::streamsize>(fileSize));
-
-    std::memcpy(header, contentsBuffer.data(), 0x10);
-    const size_t prgSize = header[4] * 0x4000u;
-    const size_t chrSize = header[5] * 0x2000u;
-    if (prgSize == 0 || 0x10 + prgSize + chrSize > contentsBuffer.size())
-    {
-        std::cerr << "Invalid or unsupported rom\n";
-        cpu.halted = true;
-        return;
-    }
+    std::memcpy(header, contents.data(), 0x10);
     for (size_t i = 0; i < 0x8000; i++)
-        rom[i] = contentsBuffer[0x10 + (i % prgSize)]; // mirrors 16KB PRG
+        rom[i] = contents[0x10 + (i % prgSize)];
     if (chrSize > 0)
-        ppu.loadChr(contentsBuffer.data() + 0x10 + prgSize, chrSize);
+        ppu.loadChr(contents.data() + 0x10 + prgSize, chrSize);
 
-    std::cout << "GaupeNES Prepared\n";
+    nmiLast = false;
+    nmiPenultimate = false;
+    cyclesTicked = 0;
+    nextFrameAt = 0;
+    {
+        std::lock_guard<std::mutex> lock(frameMutex);
+        frameReady = false;
+    }
+
+    reset();
+    start();
+    return true;
 }
 
 void Emulator::reset()
 {
-    std::cout << "GaupeNES Resetting\n";
-
-    frameTimer.Start();
+    frameTimer.Restart();
+    nextFrameAt = 0;
     cpu.reset();
-
-    std::cout << "GaupeNES Reset OK\n";
 }
 
 void Emulator::run()
 {
-    std::cout << "GaupeNES Starting...\n";
     while (!cpu.halted && !stopRequested.load(std::memory_order_relaxed))
     {
         cpu.emulate();
@@ -81,7 +105,6 @@ void Emulator::run()
         cpu.cycles = 0;
         cpu.stallCycles = 0;
     }
-    std::cout << "GaupeNES Stopped\n";
 }
 
 void Emulator::start()
@@ -115,7 +138,7 @@ void Emulator::limitFrameRate()
         std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(remaining) - 2));
 
     while (frameTimer.ElapsedMilliseconds() < nextFrameAt)
-        SDL_Delay(1);
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
 }
 
 void Emulator::presentFrame(const uint32_t *pixels)

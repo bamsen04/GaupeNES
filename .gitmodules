@@ -1,3 +1,4 @@
-[submodule "SDL2"]
-	path = SDL2
-	url = https://github.com/libsdl-org/SDL.git
+[submodule "wxWidgets"]
+	path = wxWidgets
+	url = https://github.com/wxWidgets/wxWidgets.git
+	shallow = true
