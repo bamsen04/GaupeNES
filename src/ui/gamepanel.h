@@ -25,6 +25,7 @@ private:
     wxImage image;
     wxBitmap scaled;
     int scaledFactor = 0;
+    int scaledHeight = 0;
     bool dirty = false;
     bool hasFrame = false;
 };

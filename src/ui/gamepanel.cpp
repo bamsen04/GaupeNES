@@ -50,15 +50,21 @@ void GamePanel::onPaint(wxPaintEvent &)
     if (!hasFrame)
         return;
 
-    const int scale = std::max(1, std::min(size.x / 256, size.y / 240));
-    if (dirty || scale != scaledFactor)
+    if (size.x < 1 || size.y < 1)
+        return;
+
+    const double scale = std::min(size.x / 256.0, size.y / 240.0);
+    const int w = std::max(1, static_cast<int>(256 * scale));
+    const int h = std::max(1, static_cast<int>(240 * scale));
+    if (dirty || w != scaledFactor || h != scaledHeight)
     {
-        scaled = wxBitmap(image.Scale(256 * scale, 240 * scale, wxIMAGE_QUALITY_NEAREST));
-        scaledFactor = scale;
+        scaled = wxBitmap(image.Scale(w, h, wxIMAGE_QUALITY_NEAREST));
+        scaledFactor = w;
+        scaledHeight = h;
         dirty = false;
     }
 
-    dc.DrawBitmap(scaled, (size.x - 256 * scale) / 2, (size.y - 240 * scale) / 2);
+    dc.DrawBitmap(scaled, (size.x - w) / 2, (size.y - h) / 2);
 }
 
 void GamePanel::onKeyDown(wxKeyEvent &event)
