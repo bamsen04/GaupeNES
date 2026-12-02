@@ -4,6 +4,7 @@
 #include "ppu.h"
 #include "stopwatch.h"
 #include "controller.h"
+#include "apu/apu.h"
 #include <atomic>
 #include <filesystem>
 #include <string>
@@ -32,6 +33,7 @@ public:
     uint8_t header[0x10] = {};
     
     Controller controller1;
+    Apu apu;
 private:
     void limitFrameRate();
     void runDots(int dots);

@@ -57,6 +57,7 @@ bool Emulator::loadRom(const std::filesystem::path &path, std::string &error)
     cpu = Cpu();
     bus = Bus();
     ppu = Ppu();
+    apu.reset();
     cpu.bus = &bus;
     cpu.emulator = this;
     bus.cpu = &cpu;
@@ -170,6 +171,7 @@ void Emulator::runDots(int dots)
 void Emulator::tickIdleCycle()
 {
     cyclesTicked++;
+    apu.emulate();
     runDots(3);
     sampleNmi();
 }

@@ -5,7 +5,18 @@
 class Controller
 {
 public:
-    enum Button { A, B, Select, Start, Up, Down, Left, Right, ButtonCount };
+    enum Button
+    {
+        A,
+        B,
+        Select,
+        Start,
+        Up,
+        Down,
+        Left,
+        Right,
+        ButtonCount
+    };
 
     void setKey(Button button, int keyCode) { keys[button] = keyCode; }
 

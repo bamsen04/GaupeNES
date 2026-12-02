@@ -18,7 +18,7 @@ void Bus::write(uint16_t address, uint8_t value)
         emulator->controller1.write();
     }
     else if ((address >= 0x4000 && address <= 0x4013) || address == 0x4015 || address == 0x4017)
-        ;
+        emulator->apu.write(address, value);
     else if (address < 0x2000)
         cpu->write(address, value);
     else if (address < 0x4000)
@@ -36,6 +36,10 @@ uint8_t Bus::read(uint16_t address)
     else if (address < 0x4000)
     {
         value = ppu->read(address);
+    }
+    else if (address == 0x4015)
+    {
+        return (lastBusValue & 0xe0) | emulator->apu.readStatus();
     }
     else if (address == 0x4016)
     {
