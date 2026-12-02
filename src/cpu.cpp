@@ -191,7 +191,7 @@ void Cpu::emulate()
     case TAY: OP_TRANSFER_REG(a, y, true); break;
     case TYA: OP_TRANSFER_REG(y, a, true); break;
     case TXS: OP_TRANSFER_REG(x, sp, false); break;
-    case TSX: OP_TRANSFER_REG(sp, x, false); break;
+    case TSX: OP_TRANSFER_REG(sp, x, true); break;
 
     case SEC: OP_SET_FLAG(CpuFlag::Carry, true); break;
     case CLC: OP_SET_FLAG(CpuFlag::Carry, false); break;
