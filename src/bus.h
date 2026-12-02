@@ -9,7 +9,9 @@ class Bus
 {
 public:
     void write(uint16_t address, uint8_t value);
+    void cpuWrite(uint16_t address, uint8_t value);
     uint8_t read(uint16_t address);
+    uint8_t cpuRead(uint16_t address);
 
     uint8_t fetch();
     uint16_t fetch16();

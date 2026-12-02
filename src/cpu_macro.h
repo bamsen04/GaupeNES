@@ -197,7 +197,7 @@
     do                                                                 \
     {                                                                  \
         cycles = numCycles;                                            \
-        bus->write(resolveFunction(resolveArgs), reg);                 \
+        bus->cpuWrite(resolveFunction(resolveArgs), reg);                 \
     } while (0)
 
 #define OP_INDIRECT_JMP(flag, shouldBe)                                     \

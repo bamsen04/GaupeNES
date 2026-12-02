@@ -25,6 +25,17 @@ void Bus::write(uint16_t address, uint8_t value)
         ppu->write(address, value);
 }
 
+void Bus::cpuWrite(uint16_t address, uint8_t value)
+{
+    emulator->cyclesTicked++;
+    emulator->cpuCycleCount++;
+    emulator->apu.emulate();
+    emulator->runDots(2);
+    write(address, value);
+    emulator->runDots(1);
+    emulator->sampleNmi();
+}
+
 uint8_t Bus::read(uint16_t address)
 {
     uint8_t value = 0;
@@ -62,9 +73,21 @@ uint8_t Bus::read(uint16_t address)
     return value;
 }
 
+uint8_t Bus::cpuRead(uint16_t address)
+{
+    emulator->cyclesTicked++;
+    emulator->cpuCycleCount++;
+    emulator->apu.emulate();
+    emulator->runDots(1);
+    uint8_t value = read(address);
+    emulator->runDots(2);
+    emulator->sampleNmi();
+    return value;
+}
+
 uint8_t Bus::fetch()
 {
-    uint8_t value = read(cpu->programCounter);
+    uint8_t value = cpuRead(cpu->programCounter);
     cpu->programCounter++;
     return value;
 }

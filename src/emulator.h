@@ -25,20 +25,24 @@ public:
     void start();
     void stop();
     bool pollNmi();
+    void sampleNmi();
+    void runDots(int dots);
 
     void presentFrame(const uint32_t *pixels);
     bool getFrame(uint32_t *out);
 
     uint8_t rom[0x8000] = {};
     uint8_t header[0x10] = {};
-    
+
     Controller controller1;
     Apu apu;
+
+    int cyclesTicked = 0;
+    long cpuCycleCount = 0;
+
 private:
     void limitFrameRate();
-    void runDots(int dots);
     void tickIdleCycle();
-    void sampleNmi();
 
     bool nmiLast = false;
     bool nmiPenultimate = false;
@@ -56,6 +60,4 @@ private:
     Cpu cpu;
     Bus bus;
     Ppu ppu;
-
-    int cyclesTicked = 0;
 };

@@ -67,14 +67,14 @@ void Cpu::emulate()
     case 0x89:
     case 0xC2:
     case 0xE2: // NOP imm
-        bus->read(bus->fetch());
+        bus->cpuRead(bus->fetch());
         cycles = 2;
         break;
 
     case 0x04:
     case 0x44:
     case 0x64:
-        bus->read(bus->fetch());
+        bus->cpuRead(bus->fetch());
         cycles = 3;
         break;
 
@@ -89,7 +89,7 @@ void Cpu::emulate()
         break;
     
     case 0x0C: // NOP abs
-        bus->read(bus->fetch16());
+        bus->cpuRead(bus->fetch16());
         cycles = 4;
         break;
     
@@ -174,8 +174,8 @@ void Cpu::emulate()
     case JMP: programCounter = bus->fetch16(); cycles = 3; break;
     case JMP_INDIRECT: {
         uint16_t address = bus->fetch16();
-        uint8_t destLow = bus->read(address);
-        uint8_t destHigh = bus->read(static_cast<uint16_t>((address & 0xFF00) | ((address + 1) & 0x00FF)));
+        uint8_t destLow = bus->cpuRead(address);
+        uint8_t destHigh = bus->cpuRead(static_cast<uint16_t>((address & 0xFF00) | ((address + 1) & 0x00FF)));
         programCounter = toUint16B(destHigh, destLow);
         cycles = 5;
         break;
@@ -359,14 +359,14 @@ void Cpu::updateFlagsRegister(uint8_t value)
 
 void Cpu::pushStack(uint8_t value)
 {
-    bus->write(0x100 + sp, value);
+    bus->cpuWrite(0x100 + sp, value);
     sp--;
 }
 
 uint8_t Cpu::pullStack()
 {
     sp++;
-    return bus->read(0x100 + sp);
+    return bus->cpuRead(0x100 + sp);
 }
 
 uint16_t Cpu::resolveZp() { return outFetchAddress = bus->fetch(); }
@@ -379,16 +379,16 @@ uint16_t Cpu::resolveAbsY(Access access) { return outFetchAddress = resolveIndex
 uint16_t Cpu::resolveIndirectX()
 {
     uint8_t ptr = bus->fetch() + x;
-    uint8_t lo = bus->read(ptr);
-    uint8_t hi = bus->read((uint8_t)(ptr + 1));
+    uint8_t lo = bus->cpuRead(ptr);
+    uint8_t hi = bus->cpuRead((uint8_t)(ptr + 1));
     return outFetchAddress = toUint16B(hi, lo);
 }
 
 uint16_t Cpu::resolveIndirectY(Access access)
 {
     uint8_t ptr = bus->fetch();
-    uint8_t lo = bus->read(ptr);
-    uint8_t hi = bus->read((uint8_t)(ptr + 1));
+    uint8_t lo = bus->cpuRead(ptr);
+    uint8_t hi = bus->cpuRead((uint8_t)(ptr + 1));
     return outFetchAddress = resolveIndexedAddress(toUint16B(hi, lo), y, access);
 }
 
@@ -397,45 +397,45 @@ uint16_t Cpu::resolveIndexedAddress(uint16_t baseAddress, uint8_t index, Access 
     uint16_t address = baseAddress + index;
     bool crossed = (baseAddress & 0xFF00) != (address & 0xFF00);
     if (crossed || access != Access::Read)
-        bus->read((baseAddress & 0xFF00) | (address & 0x00FF));
+        bus->cpuRead((baseAddress & 0xFF00) | (address & 0x00FF));
     if (crossed && access == Access::Read)
         extraCycles = 1;
     return address;
 }
 
-uint8_t Cpu::fetchZp() { return bus->read(resolveZp()); }
-uint8_t Cpu::fetchZpX() { return bus->read(resolveZpX()); }
-uint8_t Cpu::fetchZpY() { return bus->read(resolveZpY()); }
-uint8_t Cpu::fetchAbs() { return bus->read(resolveAbs()); }
+uint8_t Cpu::fetchZp() { return bus->cpuRead(resolveZp()); }
+uint8_t Cpu::fetchZpX() { return bus->cpuRead(resolveZpX()); }
+uint8_t Cpu::fetchZpY() { return bus->cpuRead(resolveZpY()); }
+uint8_t Cpu::fetchAbs() { return bus->cpuRead(resolveAbs()); }
 
 uint8_t Cpu::fetchAbsX(Access access)
 {
     uint16_t addr = resolveAbsX(access);
-    return access == Access::Write ? 0 : bus->read(addr);
+    return access == Access::Write ? 0 : bus->cpuRead(addr);
 }
 
 uint8_t Cpu::fetchAbsY(Access access)
 {
     uint16_t addr = resolveAbsY(access);
-    return access == Access::Write ? 0 : bus->read(addr);
+    return access == Access::Write ? 0 : bus->cpuRead(addr);
 }
 
 uint8_t Cpu::fetchIndirectY(Access access)
 {
     uint16_t addr = resolveIndirectY(access);
-    return access == Access::Write ? 0 : bus->read(addr);
+    return access == Access::Write ? 0 : bus->cpuRead(addr);
 }
 
 uint8_t Cpu::fetchIndirectX(bool isStore)
 {
     uint16_t addr = resolveIndirectX();
-    return isStore ? 0 : bus->read(addr);
+    return isStore ? 0 : bus->cpuRead(addr);
 }
 
 void Cpu::rmwWrite(uint16_t address, uint8_t original, uint8_t result)
 {
-    bus->write(address, original);
-    bus->write(address, result);
+    bus->cpuWrite(address, original);
+    bus->cpuWrite(address, result);
 }
 
 // Operations
