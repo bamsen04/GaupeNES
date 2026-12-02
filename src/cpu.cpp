@@ -370,8 +370,8 @@ uint8_t Cpu::pullStack()
 }
 
 uint16_t Cpu::resolveZp() { return outFetchAddress = bus->fetch(); }
-uint16_t Cpu::resolveZpX() { return outFetchAddress = bus->fetch() + x; }
-uint16_t Cpu::resolveZpY() { return outFetchAddress = bus->fetch() + y; }
+uint16_t Cpu::resolveZpX() { return outFetchAddress = (uint8_t)(bus->fetch() + x); }
+uint16_t Cpu::resolveZpY() { return outFetchAddress = (uint8_t)(bus->fetch() + y); }
 uint16_t Cpu::resolveAbs() { return outFetchAddress = bus->fetch16(); }
 uint16_t Cpu::resolveAbsX(Access access) { return outFetchAddress = resolveIndexedAddress(bus->fetch16(), x, access); }
 uint16_t Cpu::resolveAbsY(Access access) { return outFetchAddress = resolveIndexedAddress(bus->fetch16(), y, access); }
@@ -380,7 +380,7 @@ uint16_t Cpu::resolveIndirectX()
 {
     uint8_t ptr = bus->fetch() + x;
     uint8_t lo = bus->read(ptr);
-    uint8_t hi = bus->read(ptr + 1);
+    uint8_t hi = bus->read((uint8_t)(ptr + 1));
     return outFetchAddress = toUint16B(hi, lo);
 }
 
@@ -388,7 +388,7 @@ uint16_t Cpu::resolveIndirectY(Access access)
 {
     uint8_t ptr = bus->fetch();
     uint8_t lo = bus->read(ptr);
-    uint8_t hi = bus->read(ptr + 1);
+    uint8_t hi = bus->read((uint8_t)(ptr + 1));
     return outFetchAddress = resolveIndexedAddress(toUint16B(hi, lo), y, access);
 }
 

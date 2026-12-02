@@ -3,6 +3,7 @@
 #include "audio.h"
 
 static const size_t BUFFER_SIZE = 16384;
+static const size_t MAX_QUEUED = 4096;
 
 Audio::Audio()
     : buffer(BUFFER_SIZE, 0.0f), mask(BUFFER_SIZE - 1), readPos(0), writePos(0), started(false)
@@ -59,8 +60,13 @@ void Audio::push(float sample)
 {
     size_t w = writePos.load(std::memory_order_relaxed);
     size_t r = readPos.load(std::memory_order_acquire);
-    if (w - r >= buffer.size())
+    if (w - r >= MAX_QUEUED)
         return;
+
+    if (sample > 1.0f)
+        sample = 1.0f;
+    else if (sample < -1.0f)
+        sample = -1.0f;
 
     buffer[w & mask] = sample;
     writePos.store(w + 1, std::memory_order_release);
