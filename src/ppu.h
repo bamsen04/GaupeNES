@@ -87,6 +87,7 @@ private:
     bool ppuSpriteEvalOamOverflowed = false;
     bool ppuSecondaryOamFull = false;
     bool ppuMaskGreyscale = false;
+    uint8_t ppuMaskEmphasis = 0;
 
     uint8_t ppuSpriteShiftRegisterL[8] = {};
     uint8_t ppuSpriteShiftRegisterH[8] = {};

@@ -211,6 +211,7 @@ void Ppu::write(uint16_t address, uint8_t value)
         ppuMask8pxSprites = (value & 0x4) != 0;
         ppuMaskRenderBg = (value & 0x8) != 0;
         ppuMaskRenderSprites = (value & 0x10) != 0;
+        ppuMaskEmphasis = value >> 5;
         break;
     }
     case 0x2002: // PPUSTATUS
@@ -481,8 +482,36 @@ void Ppu::emulate()
                 palHi = 0;
         }
 
-        int colourIndex = paletteRam[palHi * 4 + palLow] & (ppuMaskGreyscale ? 0x30 : 0x3F);
-        pixels[ppuScanline * 256 + (ppuDot - 1)] = palTable[colourIndex];
+        uint8_t paletteIndex = palHi * 4 + palLow;
+        if (!ppuMaskRenderBg && !ppuMaskRenderSprites && vramAddress >= 0x3F00 && vramAddress < 0x4000)
+            paletteIndex = vramAddress & 0x1F;
+        if ((paletteIndex & 0x13) == 0x10)
+            paletteIndex &= 0x0F;
+        int colourIndex = paletteRam[paletteIndex] & (ppuMaskGreyscale ? 0x30 : 0x3F);
+        uint32_t colour = palTable[colourIndex];
+        if (ppuMaskEmphasis != 0)
+        {
+            float r = (colour >> 16) & 0xFF;
+            float g = (colour >> 8) & 0xFF;
+            float b = colour & 0xFF;
+            if (ppuMaskEmphasis & 0x1)
+            {
+                g *= 0.75f;
+                b *= 0.75f;
+            }
+            if (ppuMaskEmphasis & 0x2)
+            {
+                r *= 0.75f;
+                b *= 0.75f;
+            }
+            if (ppuMaskEmphasis & 0x4)
+            {
+                r *= 0.75f;
+                g *= 0.75f;
+            }
+            colour = 0xFF000000 | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
+        }
+        pixels[ppuScanline * 256 + (ppuDot - 1)] = colour;
 
         for (int i = 0; i < 8; i++)
         {
