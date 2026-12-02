@@ -13,6 +13,10 @@ void Bus::write(uint16_t address, uint8_t value)
         ppu->writeOamData(value);
         cpu->stallCycles += 513;
     }
+    else if (address == 0x4016)
+    {
+        emulator->controller1.write();
+    }
     else if ((address >= 0x4000 && address <= 0x4013) || address == 0x4015 || address == 0x4017)
         ;
     else if (address < 0x2000)
@@ -24,32 +28,29 @@ void Bus::write(uint16_t address, uint8_t value)
 uint8_t Bus::read(uint16_t address)
 {
     uint8_t value = 0;
-    bool deviceAnswered = false;
 
     if (address < 0x2000)
     {
         value = cpu->read(address);
-        deviceAnswered = true;
     }
     else if (address < 0x4000)
     {
         value = ppu->read(address);
-        deviceAnswered = true;
     }
-    else if (address == 0x4016 || address == 0x4017)
+    else if (address == 0x4016)
     {
-        value = 0; // controllers not implemented yet
-        deviceAnswered = true;
+        value = (lastBusValue & 0xe0) | emulator->controller1.strobe();
+    }
+    else if (address == 0x4017)
+    {
+        value = lastBusValue & 0xe0;
     }
     else if (address >= 0x8000)
     {
         value = emulator->rom[address & 0x7FFF];
-        deviceAnswered = true;
     }
-
-    if (!deviceAnswered)
+    else
     {
-        // open bus
         value = lastBusValue;
     }
 
