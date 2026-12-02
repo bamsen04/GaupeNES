@@ -2,12 +2,86 @@
 #include "emulator.h"
 #include "bus.h"
 #include <cstring>
+#include <cstdio>
+#include <cstdarg>
+
+static void oamLog(const char *fmt, ...)
+{
+    FILE *f = fopen("oam_debug.log", "a");
+    if (!f)
+        return;
+    va_list args;
+    va_start(args, fmt);
+    vfprintf(f, fmt, args);
+    va_end(args);
+    fclose(f);
+}
 
 static const uint32_t palTable[64] = {
-    0xFF656565, 0xFF002A84, 0xFF1513A2, 0xFF3A019E, 0xFF59007A, 0xFF6A003E, 0xFF680800, 0xFF531D00, 0xFF323400, 0xFF0D4600, 0xFF004F00, 0xFF004C09, 0xFF003F4B, 0xFF000000, 0xFF000000, 0xFF000000,
-    0xFFAEAEAE, 0xFF175FD6, 0xFF4341FF, 0xFF7529FA, 0xFF9E1DCA, 0xFFB4207B, 0xFFB13322, 0xFF964E00, 0xFF6A6C00, 0xFF398400, 0xFF0F9000, 0xFF008D33, 0xFF007B8C, 0xFF000000, 0xFF000000, 0xFF000000,
-    0xFFFEFEFE, 0xFF66AFFF, 0xFF9390FF, 0xFFC578FF, 0xFFEE6CFF, 0xFFFF6FCA, 0xFFFF8271, 0xFFE69E25, 0xFFBABC00, 0xFF88D501, 0xFF5EE132, 0xFF47DD82, 0xFF4ACBDC, 0xFF4E4E4E, 0xFF000000, 0xFF000000,
-    0xFFFEFEFE, 0xFFC0DEFF, 0xFFD2D1FF, 0xFFE7C7FF, 0xFFF8C2FF, 0xFFFFC3E9, 0xFFFFCBC4, 0xFFF5D7A5, 0xFFE2E394, 0xFFCEED96, 0xFFBCF2AA, 0xFFB3F1CB, 0xFFB4E9F0, 0xFFB6B6B6, 0xFF000000, 0xFF000000,
+    0xFF656565,
+    0xFF002A84,
+    0xFF1513A2,
+    0xFF3A019E,
+    0xFF59007A,
+    0xFF6A003E,
+    0xFF680800,
+    0xFF531D00,
+    0xFF323400,
+    0xFF0D4600,
+    0xFF004F00,
+    0xFF004C09,
+    0xFF003F4B,
+    0xFF000000,
+    0xFF000000,
+    0xFF000000,
+    0xFFAEAEAE,
+    0xFF175FD6,
+    0xFF4341FF,
+    0xFF7529FA,
+    0xFF9E1DCA,
+    0xFFB4207B,
+    0xFFB13322,
+    0xFF964E00,
+    0xFF6A6C00,
+    0xFF398400,
+    0xFF0F9000,
+    0xFF008D33,
+    0xFF007B8C,
+    0xFF000000,
+    0xFF000000,
+    0xFF000000,
+    0xFFFEFEFE,
+    0xFF66AFFF,
+    0xFF9390FF,
+    0xFFC578FF,
+    0xFFEE6CFF,
+    0xFFFF6FCA,
+    0xFFFF8271,
+    0xFFE69E25,
+    0xFFBABC00,
+    0xFF88D501,
+    0xFF5EE132,
+    0xFF47DD82,
+    0xFF4ACBDC,
+    0xFF4E4E4E,
+    0xFF000000,
+    0xFF000000,
+    0xFFFEFEFE,
+    0xFFC0DEFF,
+    0xFFD2D1FF,
+    0xFFE7C7FF,
+    0xFFF8C2FF,
+    0xFFFFC3E9,
+    0xFFFFCBC4,
+    0xFFF5D7A5,
+    0xFFE2E394,
+    0xFFCEED96,
+    0xFFBCF2AA,
+    0xFFB3F1CB,
+    0xFFB4E9F0,
+    0xFFB6B6B6,
+    0xFF000000,
+    0xFF000000,
 };
 
 Ppu::Ppu()
@@ -15,7 +89,7 @@ Ppu::Ppu()
     memset(oam, 0xFF, 0x100);
 }
 
-void Ppu::loadChr(const uint8_t* data, size_t size)
+void Ppu::loadChr(const uint8_t *data, size_t size)
 {
     memcpy(chrData, data, size > 0x2000 ? 0x2000 : size);
 }
@@ -125,12 +199,35 @@ void Ppu::write(uint16_t address, uint8_t value)
             shouldDoNmi = false;
         break;
     case 0x2001:
+    {
+        // oam corruption
+        bool wasRendering = ppuMaskRenderBg || ppuMaskRenderSprites;
+        bool willRender = (value & 0x18) != 0;
+        bool onRenderLine = ppuScanline < 240 || ppuScanline == 261;
+        oamLog("2001 write value=%02X was=%d will=%d line=%d dot=%d secAddr=%d full=%d oamAddr=%d\n",
+               value, wasRendering, willRender, ppuScanline, ppuDot, ppuSecondaryOamAddress, ppuSecondaryOamFull, ppuOamAddress);
+        if (wasRendering && !willRender && onRenderLine && ppuDot >= 1 && ppuDot <= 320)
+        {
+            int row;
+            if (ppuDot <= 64)
+                row = ppuDot >> 1;
+            else if (ppuDot <= 256)
+                row = ppuSecondaryOamFull ? 0 : (ppuSecondaryOamAddress + 3) & 0x1C;
+            else
+                row = ppuSecondaryOamAddress;
+            corruptOamRow[row & 0x1F] = true;
+            oamLog("  flagged row %d\n", row & 0x1F);
+        }
+        else if (!wasRendering && willRender)
+            oamCorruptionPending = true;
+
         ppuMaskGreyscale = (value & 0x1) != 0;
         ppuMask8pxMaskBg = (value & 0x2) != 0;
         ppuMask8pxSprites = (value & 0x4) != 0;
         ppuMaskRenderBg = (value & 0x8) != 0;
         ppuMaskRenderSprites = (value & 0x10) != 0;
         break;
+    }
     case 0x2002: // PPUSTATUS
         break;
     case 0x2003: // OAMADDR
@@ -203,9 +300,10 @@ void Ppu::write(uint16_t address, uint8_t value)
 
 void Ppu::writeOamData(uint8_t value)
 {
+    oamLog("DMA page=%02X oamAddr=%d line=%d dot=%d\n", value, ppuOamAddress, ppuScanline, ppuDot);
     for (int i = 0; i < 256; i++)
     {
-        oam[ppuOamAddress + i] = bus->read((value << 8) + i);
+        oam[(ppuOamAddress + i) & 0xFF] = bus->read((value << 8) + i);
     }
 }
 
@@ -231,6 +329,21 @@ void Ppu::emulate()
 
     bool renderingEnabled = ppuMaskRenderBg || ppuMaskRenderSprites;
     bool renderLine = ppuScanline < 240 || ppuScanline == 261;
+
+    if (oamCorruptionPending && renderingEnabled && renderLine)
+    {
+        oamCorruptionPending = false;
+        for (int i = 0; i < 32; i++)
+        {
+            if (corruptOamRow[i])
+            {
+                oamLog("  applied row %d at line=%d dot=%d oam0=%02X\n", i, ppuScanline, ppuDot, oam[0]);
+                memcpy(oam + i * 8, oam, 8);
+                secondaryOam[i] = secondaryOam[0];
+                corruptOamRow[i] = false;
+            }
+        }
+    }
 
     if (ppuDot == 1 && ppuScanline == 241)
     {

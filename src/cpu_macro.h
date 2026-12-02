@@ -177,6 +177,14 @@
 #define BIT_ZP 0x24
 #define BIT_ABS 0x2C
 
+#define SLO_ZP 0x07
+#define SLO_ZP_X 0x17
+#define SLO_ABS 0x0F
+#define SLO_ABS_Y 0x1b
+#define SLO_ABS_X 0x1f
+#define SLO_INDX 0x03
+#define SLO_INDY 0x13
+
 #define OP_LOAD_IMM(reg)          \
     do                            \
     {                             \
@@ -197,7 +205,7 @@
     do                                                                 \
     {                                                                  \
         cycles = numCycles;                                            \
-        bus->cpuWrite(resolveFunction(resolveArgs), reg);                 \
+        bus->cpuWrite(resolveFunction(resolveArgs), reg);              \
     } while (0)
 
 #define OP_INDIRECT_JMP(flag, shouldBe)                                     \
@@ -265,4 +273,14 @@
     {                                                                 \
         operation(fetch(fetchArgs), argument);                        \
         cycles = numCycles;                                           \
+    } while (0)
+
+#define OP_SLO(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = opAsl(temp);            \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opOra(shifted);                           \
+        cycles = numCycles;                       \
     } while (0)

@@ -318,6 +318,14 @@ void Cpu::emulate()
         break;
     }
 
+    case SLO_ZP: OP_SLO(fetchZp, , 5); break;
+    case SLO_ZP_X: OP_SLO(fetchZpX, , 6); break;
+    case SLO_ABS: OP_SLO(fetchAbs, , 6); break;
+    case SLO_ABS_X: OP_SLO(fetchAbsX, Access::Rmw, 7); break;
+    case SLO_ABS_Y: OP_SLO(fetchAbsY, Access::Rmw, 7); break;
+    case SLO_INDX: OP_SLO(fetchIndirectX, false, 8); break;
+    case SLO_INDY: OP_SLO(fetchIndirectY, Access::Rmw, 7); break;
+
     default:
         std::cout << std::format("Unknown opcode: 0x{:02X}\n", opcode);
         //halted = true;

@@ -44,6 +44,9 @@ private:
     uint8_t oam[0x100] = {};
     uint8_t secondaryOam[0x20] = {};
     uint8_t chrData[0x2000] = {};
+    
+    bool corruptOamRow[32] = {};
+    bool oamCorruptionPending = false;
 
     bool writeLatch = false;
     uint16_t transferAddress = 0;
