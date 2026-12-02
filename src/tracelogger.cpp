@@ -31,7 +31,7 @@ namespace
 }
 
 void tracelog(uint16_t pc, uint8_t opcode, uint8_t a, uint8_t x, uint8_t y, uint8_t sp, uint8_t cpuFlags)
-{
+{/*
     const std::array<char, 8> flags = {
         (cpuFlags & Negative)         ? 'N' : 'n',
         (cpuFlags & Overflow)         ? 'O' : 'o',
@@ -46,5 +46,5 @@ void tracelog(uint16_t pc, uint8_t opcode, uint8_t a, uint8_t x, uint8_t y, uint
     std::cout << std::format(
         "$ {:04X}\t{:02X}\t{}\t\tA: {:02X}\tX: {:02X}\tY: {:02X}\tSP: {:02X}\tFlags: {}\n",
         pc, opcode, OpcodeNames[opcode], a, x, y, sp,
-        std::string_view(flags.data(), flags.size()));
+        std::string_view(flags.data(), flags.size()));*/
 }

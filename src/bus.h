@@ -3,6 +3,7 @@
 
 class Cpu;
 class Emulator;
+class Ppu;
 
 class Bus
 {
@@ -13,9 +14,10 @@ public:
     uint8_t fetch();
     uint16_t fetch16();
     
-    Cpu* cpu;
-    Emulator* emulator;
+    Cpu* cpu = nullptr;
+    Emulator* emulator = nullptr;
+    Ppu* ppu = nullptr;
 private:
 
-    uint8_t lastBusValue;
+    uint8_t lastBusValue = 0;
 };

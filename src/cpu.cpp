@@ -1,5 +1,6 @@
 #include "cpu.h"
 #include "bus.h"
+#include "emulator.h"
 #include "tracelogger.h"
 #include <iostream>
 #include <format>
@@ -21,11 +22,21 @@ void Cpu::emulate()
     cycles = 0;
     extraCycles = 0;
 
+    if (emulator->pollNmi()) {
+        pushStack(programCounter >> 8);
+        pushStack(programCounter);
+        pushStack((cpuFlags | 0x20) & ~0x10);
+        setCpuFlag(CpuFlag::InterruptDisable, true);
+        programCounter = 0xFFFA;
+        programCounter = bus->fetch16();
+        cycles = 7;
+        return;
+    }
+
     uint8_t opcode = bus->fetch();
     switch (opcode)
     {
         // JAMS & NOPS
-    {
     case 0x02: // JAM
     case 0x12:
     case 0x22:
@@ -91,7 +102,6 @@ void Cpu::emulate()
         fetchAbsX(Access::Read);
         cycles = 4;
         break;
-    }
 
     case LDA_IMM: OP_LOAD_IMM(a); break;
     case LDA_ZP: OP_LOAD_FETCH(a, fetchZp, , 3); break;

@@ -3,10 +3,11 @@
 #include <stdint.h>
 
 class Bus;
+class Emulator;
 
 class Cpu {
 public:
-    uint16_t programCounter;
+    uint16_t programCounter = 0;
 
     void reset();
     void emulate();
@@ -15,18 +16,19 @@ public:
     uint8_t read(uint16_t address);
 
     Bus* bus;
+    Emulator* emulator;
 
     bool halted = false;
-private:
-    uint8_t a, x, y, sp;
-    uint16_t outFetchAddress;
     
     int cycles = 0;
     int stallCycles = 0;
     int extraCycles = 0;
+private:
+    uint8_t a = 0, x = 0, y = 0, sp = 0;
+    uint16_t outFetchAddress = 0;
 
-    uint8_t cpuFlags;
-    uint8_t ram[0x800];
+    uint8_t cpuFlags = 0x24;
+    uint8_t ram[0x800] = {};
 
     bool getCpuFlag(CpuFlag flag);
     void setCpuFlag(CpuFlag flag, bool state);
