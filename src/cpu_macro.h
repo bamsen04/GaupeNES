@@ -185,6 +185,68 @@
 #define SLO_INDX 0x03
 #define SLO_INDY 0x13
 
+#define RLA_ZP 0x27
+#define RLA_ZP_X 0x37
+#define RLA_ABS 0x2F
+#define RLA_ABS_X 0x3F
+#define RLA_ABS_Y 0x3B
+#define RLA_INDX 0x23
+#define RLA_INDY 0x33
+
+#define SRE_ZP 0x47
+#define SRE_ZP_X 0x57
+#define SRE_ABS 0x4F
+#define SRE_ABS_X 0x5F
+#define SRE_ABS_Y 0x5B
+#define SRE_INDX 0x43
+#define SRE_INDY 0x53
+
+#define RRA_ZP 0x67
+#define RRA_ZP_X 0x77
+#define RRA_ABS 0x6F
+#define RRA_ABS_X 0x7F
+#define RRA_ABS_Y 0x7b
+#define RRA_INDX 0x63
+#define RRA_INDY 0x73
+
+#define SAX_ZP 0x87
+#define SAX_ZP_Y 0x97
+#define SAX_ABS 0x8F
+#define SAX_INDX 0x83
+
+#define LAX 0xab
+#define LAX_ZP 0xA7
+#define LAX_ZP_Y 0xb7
+#define LAX_ABS 0xAF
+#define LAX_ABS_Y 0xbf
+#define LAX_INDX 0xA3
+#define LAX_INDY 0xb3
+
+#define DCP_ZP 0xc7
+#define DCP_ZP_X 0xd7
+#define DCP_ABS 0xcf
+#define DCP_ABS_X 0xDF
+#define DCP_ABS_Y 0xdb
+#define DCP_INDX 0xc3
+#define DCP_INDY 0xd3
+
+#define ISC_ZP 0xE7
+#define ISC_ZP_X 0xf7
+#define ISC_ABS 0xEf
+#define ISC_ABS_X 0xFF
+#define ISC_ABS_Y 0xFB
+#define ISC_INDX 0xE3
+#define ISC_INDY 0xF3
+
+#define LAS_ABS_Y 0xBB
+#define ANC_1 0x0b
+#define ANC_2 0x2b
+#define ASR 0x4b
+#define ARR 0x6b
+#define ANE 0x8b
+#define AXS 0xCB
+#define SBC_UNOF 0xEB
+
 #define OP_LOAD_IMM(reg)          \
     do                            \
     {                             \
@@ -282,5 +344,71 @@
         uint8_t shifted = opAsl(temp);            \
         rmwWrite(outFetchAddress, temp, shifted); \
         opOra(shifted);                           \
+        cycles = numCycles;                       \
+    } while (0)
+
+#define OP_RLA(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = opRol(temp);            \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opAnd(shifted);                           \
+        cycles = numCycles;                       \
+    } while (0)
+
+#define OP_SRE(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = opLsr(temp);            \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opXor(shifted);                           \
+        cycles = numCycles;                       \
+    } while (0)
+
+#define OP_RRA(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = opRor(temp);            \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opAdc(shifted);                           \
+        cycles = numCycles;                       \
+    } while (0)
+
+#define OP_SAX(resolve, resolveArgs, numCycles)     \
+    do                                              \
+    {                                               \
+        bus->cpuWrite(resolve(resolveArgs), a & x); \
+        cycles = numCycles;                         \
+    } while (0)
+
+#define OP_LAX(fetch, fetchArgs, numCycles) \
+    do                                      \
+    {                                       \
+        a = fetch(fetchArgs);               \
+        x = a;                              \
+        updateFlagsRegister(a);             \
+        cycles = numCycles;                 \
+    } while (0)
+
+#define OP_DCP(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = (uint8_t)(temp - 1);    \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opCmp(shifted, a);                        \
+        cycles = numCycles;                       \
+    } while (0)
+
+#define OP_ISC(fetch, fetchArgs, numCycles)       \
+    do                                            \
+    {                                             \
+        uint8_t temp = fetch(fetchArgs);          \
+        uint8_t shifted = (uint8_t)(temp + 1);    \
+        rmwWrite(outFetchAddress, temp, shifted); \
+        opSbc(shifted);                           \
         cycles = numCycles;                       \
     } while (0)

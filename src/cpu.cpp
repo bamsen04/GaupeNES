@@ -326,6 +326,123 @@ void Cpu::emulate()
     case SLO_INDX: OP_SLO(fetchIndirectX, false, 8); break;
     case SLO_INDY: OP_SLO(fetchIndirectY, Access::Rmw, 7); break;
 
+    case RLA_ZP: OP_RLA(fetchZp, , 5); break;
+    case RLA_ZP_X: OP_RLA(fetchZpX, , 6); break;
+    case RLA_ABS: OP_RLA(fetchAbs, , 6); break;
+    case RLA_ABS_X: OP_RLA(fetchAbsX, Access::Rmw, 7); break;
+    case RLA_ABS_Y: OP_RLA(fetchAbsY, Access::Rmw, 7); break;
+    case RLA_INDX: OP_RLA(fetchIndirectX, false, 8); break;
+    case RLA_INDY: OP_RLA(fetchIndirectY, Access::Rmw, 7); break;
+
+    case SRE_ZP: OP_SRE(fetchZp, , 5); break;
+    case SRE_ZP_X: OP_SRE(fetchZpX, , 6); break;
+    case SRE_ABS: OP_SRE(fetchAbs, , 6); break;
+    case SRE_ABS_X: OP_SRE(fetchAbsX, Access::Rmw, 7); break;
+    case SRE_ABS_Y: OP_SRE(fetchAbsY, Access::Rmw, 7); break;
+    case SRE_INDX: OP_SRE(fetchIndirectX, false, 8); break;
+    case SRE_INDY: OP_SRE(fetchIndirectY, Access::Rmw, 7); break;
+
+    case RRA_ZP: OP_RRA(fetchZp, , 5); break;
+    case RRA_ZP_X: OP_RRA(fetchZpX, , 6); break;
+    case RRA_ABS: OP_RRA(fetchAbs, , 6); break;
+    case RRA_ABS_X: OP_RRA(fetchAbsX, Access::Rmw, 7); break;
+    case RRA_ABS_Y: OP_RRA(fetchAbsY, Access::Rmw, 7); break;
+    case RRA_INDX: OP_RRA(fetchIndirectX, false, 8); break;
+    case RRA_INDY: OP_RRA(fetchIndirectY, Access::Rmw, 7); break;
+
+    case SAX_ZP: OP_SAX(resolveZp, , 3); break;
+    case SAX_ZP_Y: OP_SAX(resolveZpY, , 4); break;
+    case SAX_ABS: OP_SAX(resolveAbs, , 4); break;
+    case SAX_INDX: OP_SAX(resolveIndirectX, , 6); break;
+
+    case LAX: 
+        a = (uint8_t)((a | 0xFF) & bus->fetch());
+        x = a;
+        updateFlagsRegister(a);
+        cycles = 2;
+        break;
+
+    case LAX_ZP: OP_LAX(fetchZp, , 3); break;
+    case LAX_ZP_Y: OP_LAX(fetchZpY, , 4); break;
+    case LAX_ABS: OP_LAX(fetchAbs, , 4); break;
+    case LAX_ABS_Y: OP_LAX(fetchAbsY, Access::Read, 4); break;
+    case LAX_INDX: OP_LAX(fetchIndirectX, false, 6); break;
+    case LAX_INDY: OP_LAX(fetchIndirectY, Access::Read, 5); break;
+
+    case DCP_ZP: OP_DCP(fetchZp, , 5); break;
+    case DCP_ZP_X: OP_DCP(fetchZpX, , 6); break;
+    case DCP_ABS: OP_DCP(fetchAbs, , 6); break;
+    case DCP_ABS_X: OP_DCP(fetchAbsX, Access::Rmw, 7); break;
+    case DCP_ABS_Y: OP_DCP(fetchAbsY, Access::Rmw, 7); break;
+    case DCP_INDX: OP_DCP(fetchIndirectX, false, 8); break;
+    case DCP_INDY: OP_DCP(fetchIndirectY, Access::Rmw , 8); break;
+    
+    case ISC_ZP: OP_ISC(fetchZp, , 5); break;
+    case ISC_ZP_X: OP_ISC(fetchZpX, , 6); break;
+    case ISC_ABS: OP_ISC(fetchAbs, , 6); break;
+    case ISC_ABS_X: OP_ISC(fetchAbsX, Access::Rmw, 7); break;
+    case ISC_ABS_Y: OP_ISC(fetchAbsY, Access::Rmw, 7); break;
+    case ISC_INDX: OP_ISC(fetchIndirectX, false, 8); break;
+    case ISC_INDY: OP_ISC(fetchIndirectY, Access::Rmw , 8); break;
+
+    case LAS_ABS_Y: {
+        uint8_t temp = fetchAbsY(Access::Read);
+        a = (uint8_t)(temp & sp);
+        x = a;
+        sp = a;
+        updateFlagsRegister(a);
+        cycles = 4;
+        break;
+    }
+
+    case ANC_1:
+    case ANC_2:
+        a &= bus->fetch();
+        updateFlagsRegister(a);
+        setCpuFlag(CpuFlag::Carry, (a & 0x80) != 0);
+        cycles = 2;
+        break;
+    
+    case ASR: {
+        uint8_t temp = (uint8_t)(a & bus->fetch());
+        setCpuFlag(CpuFlag::Carry, (temp & 1) != 0);
+        a = temp >> 1;
+        updateFlagsRegister(a);
+        cycles = 2;
+        break;
+    }
+
+    case ARR: {
+        uint8_t temp = a & bus->fetch();
+        a = ((temp >> 1) | (getCpuFlag(CpuFlag::Carry) ? 0x80 : 0));
+        updateFlagsRegister(a);
+        setCpuFlag(CpuFlag::Carry, (a & 0x40) != 0);
+        setCpuFlag(CpuFlag::Overflow, (((a >> 6) ^ (a >> 5)) & 1) != 0);
+        cycles = 2;
+        break;
+    }
+
+    case ANE:
+        a = ((a | 0xFF) & x & bus->fetch());
+        updateFlagsRegister(a);
+        cycles = 2;
+        break;
+
+    case AXS: {
+        uint8_t temp = a & x;
+        uint8_t result = bus->fetch();
+        setCpuFlag(CpuFlag::Carry, temp >= result);
+        x = (uint8_t)(temp - result);
+        updateFlagsRegister(x);
+        cycles = 2;
+        break;
+    }
+
+    case SBC_UNOF:
+        opSbc(bus->fetch());
+        cycles = 2;
+        break;
+
     default:
         std::cout << std::format("Unknown opcode: 0x{:02X}\n", opcode);
         //halted = true;
