@@ -2,20 +2,6 @@
 #include "emulator.h"
 #include "bus.h"
 #include <cstring>
-#include <cstdio>
-#include <cstdarg>
-
-static void oamLog(const char *fmt, ...)
-{
-    FILE *f = fopen("oam_debug.log", "a");
-    if (!f)
-        return;
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(f, fmt, args);
-    va_end(args);
-    fclose(f);
-}
 
 static const uint32_t palTable[64] = {
     0xFF656565,
@@ -204,8 +190,6 @@ void Ppu::write(uint16_t address, uint8_t value)
         bool wasRendering = ppuMaskRenderBg || ppuMaskRenderSprites;
         bool willRender = (value & 0x18) != 0;
         bool onRenderLine = ppuScanline < 240 || ppuScanline == 261;
-        oamLog("2001 write value=%02X was=%d will=%d line=%d dot=%d secAddr=%d full=%d oamAddr=%d\n",
-               value, wasRendering, willRender, ppuScanline, ppuDot, ppuSecondaryOamAddress, ppuSecondaryOamFull, ppuOamAddress);
         if (wasRendering && !willRender && onRenderLine && ppuDot >= 1 && ppuDot <= 320)
         {
             int row;
@@ -216,7 +200,6 @@ void Ppu::write(uint16_t address, uint8_t value)
             else
                 row = ppuSecondaryOamAddress;
             corruptOamRow[row & 0x1F] = true;
-            oamLog("  flagged row %d\n", row & 0x1F);
         }
         else if (!wasRendering && willRender)
             oamCorruptionPending = true;
@@ -300,7 +283,6 @@ void Ppu::write(uint16_t address, uint8_t value)
 
 void Ppu::writeOamData(uint8_t value)
 {
-    oamLog("DMA page=%02X oamAddr=%d line=%d dot=%d\n", value, ppuOamAddress, ppuScanline, ppuDot);
     for (int i = 0; i < 256; i++)
     {
         oam[(ppuOamAddress + i) & 0xFF] = bus->read((value << 8) + i);
@@ -337,7 +319,6 @@ void Ppu::emulate()
         {
             if (corruptOamRow[i])
             {
-                oamLog("  applied row %d at line=%d dot=%d oam0=%02X\n", i, ppuScanline, ppuDot, oam[0]);
                 memcpy(oam + i * 8, oam, 8);
                 secondaryOam[i] = secondaryOam[0];
                 corruptOamRow[i] = false;
