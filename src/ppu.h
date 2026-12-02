@@ -47,6 +47,7 @@ private:
     
     bool corruptOamRow[32] = {};
     bool oamCorruptionPending = false;
+    bool ppuOddFrame = true;
 
     bool writeLatch = false;
     uint16_t transferAddress = 0;

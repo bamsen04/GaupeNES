@@ -96,9 +96,11 @@ uint8_t Ppu::read(uint16_t address)
             suppressVblank = true;
 
         uint8_t status = 0;
+        bool spriteFlagsSampledLate = ppuScanline == 261 && ppuDot >= 1;
+
         status |= ppuVblank ? 0x80 : 0;
-        status |= ppuStatusSpriteZeroHit ? 0x40 : 0;
-        status |= ppuStatusOverflow ? 0x20 : 0;
+        status |= (ppuStatusSpriteZeroHit && !spriteFlagsSampledLate) ? 0x40 : 0;
+        status |= (ppuStatusOverflow && !spriteFlagsSampledLate) ? 0x20 : 0;
         status |= getIoBus() & 0x1f;
 
         ppuVblank = false;
@@ -291,6 +293,9 @@ void Ppu::writeOamData(uint8_t value)
 
 void Ppu::emulate()
 {
+    if (ppuScanline == 0 && ppuDot == 0 && ppuOddFrame && (ppuMaskRenderBg || ppuMaskRenderSprites))
+        ppuDot = 1;
+    
     totalDots++;
 
     if (ppuVblank)
@@ -325,6 +330,8 @@ void Ppu::emulate()
             }
         }
     }
+
+    if (ppuScanline == 260 && ppuDot == 340) ppuOddFrame = !ppuOddFrame;
 
     if (ppuDot == 1 && ppuScanline == 241)
     {
@@ -629,7 +636,8 @@ void Ppu::spriteEvaluation()
 uint8_t Ppu::fetchSpritePlane(int slot)
 {
     uint8_t data = readMemory(ppuAddressBus);
-    if (ppuScanline == 261)
+    uint8_t row = static_cast<uint8_t>(ppuScanline - ppuSpriteYPosition[slot]);
+    if (ppuScanline == 261 || row >= (ppuUse8x16Sprites ? 16 : 8))
         data = 0;
     if (((ppuSpriteAttribute[slot] >> 6) & 1) == 1)
     {
