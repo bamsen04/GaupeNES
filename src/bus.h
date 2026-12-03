@@ -20,6 +20,8 @@ public:
     Emulator* emulator = nullptr;
     Ppu* ppu = nullptr;
 private:
+    void runDmcDma(uint16_t address);
+    void stallCycleRead(uint16_t address);
 
     uint8_t lastBusValue = 0;
 };

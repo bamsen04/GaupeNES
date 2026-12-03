@@ -15,6 +15,7 @@
 class Emulator
 {
 public:
+    Emulator();
     ~Emulator() { stop(); }
 
     bool loadRom(const std::filesystem::path &path, std::string &error);
@@ -36,6 +37,9 @@ public:
 
     Controller controller1;
     Apu apu;
+    Cpu cpu;
+    Bus bus;
+    Ppu ppu;
 
     int cyclesTicked = 0;
     long cpuCycleCount = 0;
@@ -56,8 +60,4 @@ private:
 
     std::thread thread;
     std::atomic<bool> stopRequested{false};
-
-    Cpu cpu;
-    Bus bus;
-    Ppu ppu;
 };

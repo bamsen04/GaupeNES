@@ -1,14 +1,15 @@
 #include "apu.h"
+#include "emulator.h"
 
 const double CPU_HZ = 1789773.0;
 const double SAMPLE_RATE = 48000.0;
 const double CYCLES_PER_SAMPLE = CPU_HZ / SAMPLE_RATE;
 
-Apu::Apu()
+Apu::Apu(Emulator* emulator)
     : highpass1(true, 90.0, SAMPLE_RATE),
       highpass2(true, 440.0, SAMPLE_RATE),
       lowpass(false, 14000.0, SAMPLE_RATE),
-      pulse1(true), pulse2(false), noise()
+      pulse1(true), pulse2(false), noise(), dmc(&emulator->bus, emulator)
 {
     buildTables();
     audio.start(static_cast<int>(SAMPLE_RATE));
@@ -20,6 +21,7 @@ void Apu::reset()
     pulse1.reset();
     pulse2.reset();
     noise.reset();
+    dmc.reset();
     frameCycle = 0;
     fiveStepMode = false;
     frameIrqInhibit = false;
@@ -52,11 +54,17 @@ void Apu::write(uint16_t address, uint8_t value)
     case 0x400A: triangle.writeTimerLow(value); break;
     case 0x400B: triangle.writeTimerHigh(value); break;
 
+    case 0x4010: dmc.writeFlags(value); break;
+    case 0x4011: dmc.writeLoad(value); break;
+    case 0x4012: dmc.writeAddress(value); break;
+    case 0x4013: dmc.writeLength(value); break;
+
     case 0x4015:
         pulse1.setEnabled((value & 0x1) != 0);
         pulse2.setEnabled((value & 0x2) != 0);
         triangle.setEnabled((value & 0x4) != 0);
         noise.setEnabled((value & 0x08) != 0);
+        dmc.setEnabled((value & 0x10) != 0);
         break;
 
     case 0x4017:
@@ -83,6 +91,9 @@ uint8_t Apu::readStatus()
     if (pulse2.lengthCounter > 0) status |= 0x02;
     if (triangle.lengthCounter > 0) status |= 0x04;
     if (noise.lengthCounter > 0) status |= 0x08;
+    if (dmc.bytesRemaning > 0) status |= 0x10;
+    if (frameIrq) status |= 0x40;
+    if (dmc.irqFlag) status |= 0x80;
 
     frameIrq = false;
     return status;
@@ -94,6 +105,7 @@ void Apu::emulate()
 
     triangle.clockTimer();
     noise.clockTimer();
+    dmc.clockTimer();
 
     if (oddCycle) {
         pulse1.clockTimer();
@@ -123,7 +135,7 @@ void Apu::emulate()
 double Apu::mix()
 {
     int pulses = pulse1.output() + pulse2.output();
-    int tnd = 3 * triangle.output() + 2 * noise.output();
+    int tnd = 3 * triangle.output() + 2 * noise.output() + dmc.outputLevel;
     return pulseTable[pulses] + tndTable[tnd];
 }
 

@@ -33,6 +33,17 @@ void Cpu::emulate()
         return;
     }
 
+    if (emulator->apu.getIrqPending() && !getCpuFlag(CpuFlag::InterruptDisable)) {
+        pushStack(programCounter >> 8);
+        pushStack(programCounter);
+        pushStack((cpuFlags | 0x20) & ~0x10);
+        setCpuFlag(CpuFlag::InterruptDisable, true);
+        programCounter = 0xFFFE;
+        programCounter = bus->fetch16();
+        cycles = 7;
+        return;
+    }
+
     uint8_t opcode = bus->fetch();
     switch (opcode)
     {

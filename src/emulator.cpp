@@ -7,6 +7,10 @@
 
 #define FRAME_MS 16.6666667
 
+Emulator::Emulator() : apu(this)
+{
+}
+
 bool Emulator::loadRom(const std::filesystem::path &path, std::string &error)
 {
     stop();

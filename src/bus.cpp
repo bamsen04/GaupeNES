@@ -14,9 +14,7 @@ void Bus::write(uint16_t address, uint8_t value)
         cpu->stallCycles += 513;
     }
     else if (address == 0x4016)
-    {
         emulator->controller1.write();
-    }
     else if ((address >= 0x4000 && address <= 0x4013) || address == 0x4015 || address == 0x4017)
         emulator->apu.write(address, value);
     else if (address < 0x2000)
@@ -75,6 +73,10 @@ uint8_t Bus::read(uint16_t address)
 
 uint8_t Bus::cpuRead(uint16_t address)
 {
+    if (emulator->apu.getDmcDmaRequested()) {
+        runDmcDma(address);
+    }
+
     emulator->cyclesTicked++;
     emulator->cpuCycleCount++;
     emulator->apu.emulate();
@@ -97,4 +99,33 @@ uint16_t Bus::fetch16()
     uint8_t low = fetch();
     uint8_t high = fetch();
     return toUint16L(low, high);
+}
+
+void Bus::runDmcDma(uint16_t address)
+{
+    stallCycleRead(address);
+    stallCycleRead(address);
+    if ((emulator->cpuCycleCount & 1) != 1)
+        stallCycleRead(address);
+
+    emulator->cyclesTicked++;
+    emulator->cpuCycleCount++;
+    cpu->stallCycles++;
+    emulator->apu.emulate();
+    emulator->runDots(1);
+    emulator->apu.dmcDmaRead();
+    emulator->runDots(2);
+    emulator->sampleNmi();
+}
+
+void Bus::stallCycleRead(uint16_t address)
+{
+    emulator->cyclesTicked++;
+    emulator->cpuCycleCount++;
+    cpu->stallCycles++;
+    emulator->apu.emulate();
+    emulator->runDots(1);
+    read(address);
+    emulator->runDots(2);
+    emulator->sampleNmi();
 }

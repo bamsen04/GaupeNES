@@ -2,17 +2,24 @@
 #include "triangle_channel.h"
 #include "pulse_channel.h"
 #include "noise_channel.h"
+#include "dmc_channel.h"
 #include "filter.h"
 #include "ui/audio.h"
+
+class Emulator;
 
 class Apu
 {
 public:
-    Apu();
+    Apu(Emulator* emulator);
     void write(uint16_t address, uint8_t value);
     uint8_t readStatus();
     void emulate();
     void reset();
+
+    bool getDmcDmaRequested() { return dmc.dmaRequested; }
+    void dmcDmaRead() { dmc.dmaRead(); }
+    bool getIrqPending() { return frameIrq || dmc.irqFlag; }
 
 private:
     Filter highpass1;
@@ -33,6 +40,7 @@ private:
     PulseChannel pulse1;
     PulseChannel pulse2;
     NoiseChannel noise;
+    DmcChannel dmc;
     Audio audio;
 
     int frameCycle = 0;
