@@ -167,6 +167,7 @@ void Cpu::emulate()
 
     case JSR: {
         uint8_t destLow = bus->fetch();
+        bus->cpuRead(0x100 + sp);
         pushStack(static_cast<uint8_t>(programCounter >> 8));   // High byte
         pushStack(static_cast<uint8_t>(programCounter & 0xFF)); // Low byte
         uint8_t destHigh = bus->fetch();

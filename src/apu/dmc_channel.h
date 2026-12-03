@@ -13,7 +13,9 @@ public:
     bool irqFlag = false;
     int outputLevel = 0;
     int bytesRemaning = 0;
-    bool dmaRequested;
+    bool dmaRequested = false;
+    bool isRefillDma = false;
+    int dmaTimer = 0;
 
     void writeFlags(uint8_t value);
     void writeLoad(uint8_t value);
@@ -22,6 +24,7 @@ public:
     void setEnabled(bool newEnabled);
     void dmaRead();
     void clockTimer();
+    void tick();
 
 private:
     void restart();

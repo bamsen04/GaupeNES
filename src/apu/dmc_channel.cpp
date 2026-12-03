@@ -44,7 +44,7 @@ void DmcChannel::setEnabled(bool newEnabled)
     else if (bytesRemaning == 0)
     {
         restart();
-        fillBuffer();
+        dmaTimer = 3;
     }
 }
 
@@ -75,6 +75,17 @@ void DmcChannel::clockTimer()
     }
 }
 
+void DmcChannel::tick()
+{
+    if (dmaTimer > 0) {
+        dmaTimer--;
+        if (dmaTimer == 0) {
+            isRefillDma = false;
+            fillBuffer();
+        }
+    }
+}
+
 void DmcChannel::restart()
 {
     currentAddress = sampleAddress;
@@ -86,19 +97,7 @@ void DmcChannel::fillBuffer()
     if (!bufferEmpty || bytesRemaning == 0)
         return;
 
-    emulator->cpu.stallCycles += 4;
-    sampleBuffer = bus->read(currentAddress);
-    bufferEmpty = false;
-
-    currentAddress = currentAddress == 0xFFFF ? 0x8000 : currentAddress + 1;
-    bytesRemaning--;
-    if (bytesRemaning == 0)
-    {
-        if (loop)
-            restart();
-        else if (irqEnabled)
-            irqFlag = true;
-    }
+    dmaRequested = true;
 }
 
 void DmcChannel::clockOutputUnit()
@@ -125,6 +124,7 @@ void DmcChannel::clockOutputUnit()
             silence = false;
             shiftRegister = sampleBuffer;
             bufferEmpty = true;
+            isRefillDma = true;
             fillBuffer();
         }
     }

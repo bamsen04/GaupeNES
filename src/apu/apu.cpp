@@ -72,7 +72,7 @@ void Apu::write(uint16_t address, uint8_t value)
         frameIrqInhibit = (value & 0x40) != 0;
         if (frameIrqInhibit)
             frameIrq = false;
-        frameCycle = 0;
+        frameCycleCounter = oddCycle ? 3 : 2;
         if (fiveStepMode)
         {
             clockQuaterFramer();
@@ -95,12 +95,19 @@ uint8_t Apu::readStatus()
     if (frameIrq) status |= 0x40;
     if (dmc.irqFlag) status |= 0x80;
 
-    frameIrq = false;
+    clearFrameIrqPending = true;
     return status;
 }
 
 void Apu::emulate()
 {
+    dmc.tick();
+
+    if (clearFrameIrqPending && oddCycle) {
+        clearFrameIrqPending = false;
+        frameIrq = false;
+    }
+
     clockFrameCounter();
 
     triangle.clockTimer();
@@ -141,6 +148,11 @@ double Apu::mix()
 
 void Apu::clockFrameCounter()
 {
+    if (frameCycleCounter > 0) {
+        frameCycleCounter--;
+        if (frameCycleCounter == 0) frameCycle = 0;
+    }
+
     frameCycle++;
     switch (frameCycle)
     {
@@ -162,11 +174,12 @@ void Apu::clockFrameCounter()
                     frameIrq = true;
             }
             break;
+        case 29828:
         case 29830:
             if (!fiveStepMode) {
                 if (!frameIrqInhibit)
                     frameIrq = true;
-                frameCycle = 0;
+                frameCycle = frameCycle == 29830 ? 0 : frameCycle;
             }
             break;
         case 37281:

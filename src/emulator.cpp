@@ -174,6 +174,10 @@ void Emulator::runDots(int dots)
 
 void Emulator::tickIdleCycle()
 {
+    if (apu.getDmcDmaRequested()) {
+        bus.runDmcDma(cpu.programCounter);
+    }
+
     cyclesTicked++;
     apu.emulate();
     runDots(3);

@@ -18,8 +18,11 @@ public:
     void reset();
 
     bool getDmcDmaRequested() { return dmc.dmaRequested; }
+    bool getDmcDmaRefill() { return dmc.isRefillDma; }
     void dmcDmaRead() { dmc.dmaRead(); }
     bool getIrqPending() { return frameIrq || dmc.irqFlag; }
+    
+    bool oddCycle = false;
 
 private:
     Filter highpass1;
@@ -47,8 +50,9 @@ private:
     bool fiveStepMode = false;
     bool frameIrqInhibit = false;
     bool frameIrq = false;
-    bool oddCycle = false;
     double cycleCounter = 0;
     double sampleSum = 0;
     int sampleCount = 0;
+    int frameCycleCounter = 0;
+    bool clearFrameIrqPending = false;
 };

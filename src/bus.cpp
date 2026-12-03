@@ -26,7 +26,6 @@ void Bus::write(uint16_t address, uint8_t value)
 void Bus::cpuWrite(uint16_t address, uint8_t value)
 {
     emulator->cyclesTicked++;
-    emulator->cpuCycleCount++;
     emulator->apu.emulate();
     emulator->runDots(2);
     write(address, value);
@@ -48,7 +47,7 @@ uint8_t Bus::read(uint16_t address)
     }
     else if (address == 0x4015)
     {
-        return (lastBusValue & 0xe0) | emulator->apu.readStatus();
+        return (lastBusValue & 0b100000) | emulator->apu.readStatus();
     }
     else if (address == 0x4016)
     {
@@ -78,7 +77,6 @@ uint8_t Bus::cpuRead(uint16_t address)
     }
 
     emulator->cyclesTicked++;
-    emulator->cpuCycleCount++;
     emulator->apu.emulate();
     emulator->runDots(1);
     uint8_t value = read(address);
@@ -105,11 +103,10 @@ void Bus::runDmcDma(uint16_t address)
 {
     stallCycleRead(address);
     stallCycleRead(address);
-    if ((emulator->cpuCycleCount & 1) != 1)
+    if (emulator->apu.oddCycle)
         stallCycleRead(address);
 
     emulator->cyclesTicked++;
-    emulator->cpuCycleCount++;
     cpu->stallCycles++;
     emulator->apu.emulate();
     emulator->runDots(1);
@@ -121,7 +118,6 @@ void Bus::runDmcDma(uint16_t address)
 void Bus::stallCycleRead(uint16_t address)
 {
     emulator->cyclesTicked++;
-    emulator->cpuCycleCount++;
     cpu->stallCycles++;
     emulator->apu.emulate();
     emulator->runDots(1);
