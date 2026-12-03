@@ -72,8 +72,10 @@ uint8_t Bus::read(uint16_t address)
 
 uint8_t Bus::cpuRead(uint16_t address)
 {
+    aDmaRanJustBeforeTheLastRead = true;
     if (emulator->apu.getDmcDmaRequested()) {
         runDmcDma(address);
+        aDmaRanJustBeforeTheLastRead = false;
     }
 
     emulator->cyclesTicked++;

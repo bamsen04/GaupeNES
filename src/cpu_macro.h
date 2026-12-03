@@ -247,6 +247,12 @@
 #define AXS 0xCB
 #define SBC_UNOF 0xEB
 
+#define SHA_INDY 0x93
+#define SHA_ABS_Y 0x9F
+#define SHS_ABS_Y 0x9B
+#define SHY_ABS_X 0x9C
+#define SHX_ABS_Y 0x9E
+
 #define OP_LOAD_IMM(reg)          \
     do                            \
     {                             \
@@ -411,4 +417,21 @@
         rmwWrite(outFetchAddress, temp, shifted); \
         opSbc(shifted);                           \
         cycles = numCycles;                       \
+    } while (0)
+
+#define OP_SH(resolve, resolveArgs, numCycles, reg1, reg2, index, opt)                         \
+    do                                                                                         \
+    {                                                                                          \
+        cycles = numCycles;                                                                    \
+        uint16_t address = resolve(resolveArgs);                                               \
+        uint16_t base = address - index;                                                       \
+        uint8_t high = base >> 8;                                                              \
+        uint8_t value = reg1 & reg2 & (bus->aDmaRanJustBeforeTheLastRead ? (high + 1) : 0xFF); \
+        opt;                                                                                   \
+        bus->aDmaRanJustBeforeTheLastRead = false;                                             \
+        if ((base & 0xFF00) != (address & 0xFF00))                                             \
+        {                                                                                      \
+            address = (static_cast<uint16_t>(value) << 8) | (address & 0x00FF);                \
+        }                                                                                      \
+        bus->cpuWrite(address, value);                                                         \
     } while (0)

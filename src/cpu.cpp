@@ -455,10 +455,11 @@ void Cpu::emulate()
         cycles = 2;
         break;
 
-    default:
-        std::cout << std::format("Unknown opcode: 0x{:02X}\n", opcode);
-        //halted = true;
-        break;
+    case SHA_INDY: OP_SH(resolveIndirectY, Access::Write, 6, a, x, y,); break;
+    case SHA_ABS_Y: OP_SH(resolveAbsY, Access::Write, 5, a, x, y,); break;
+    case SHX_ABS_Y: OP_SH(resolveAbsY, Access::Write, 5, x, x, y,); break;
+    case SHY_ABS_X: OP_SH(resolveAbsX, Access::Write, 5, y, y, x,); break;
+    case SHS_ABS_Y: OP_SH(resolveAbsY, Access::Write, 5, a, x, y, sp = a & x); break;
     }
 
     cycles += extraCycles;

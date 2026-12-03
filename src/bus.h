@@ -20,6 +20,8 @@ public:
     Cpu* cpu = nullptr;
     Emulator* emulator = nullptr;
     Ppu* ppu = nullptr;
+    
+    bool aDmaRanJustBeforeTheLastRead = false;
 private:
     void stallCycleRead(uint16_t address);
 
